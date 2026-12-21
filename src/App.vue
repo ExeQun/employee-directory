@@ -9,6 +9,8 @@
       <div v-if="loading" class="state-message">Загрузка...</div>
       <div v-else-if="error" class="state-message error">{{ error }}</div>
       <template v-else>
+        <StatsBar :total-count="totalCount" :average-salary="averageSalary" />
+
         <FilterBar
           v-model:search="searchQuery"
           v-model:department="selectedDepartment"
@@ -39,8 +41,18 @@ import { useEmployees } from './composables/useEmployees.js'
 import EmployeeTable from './components/EmployeeTable.vue'
 import FilterBar from './components/FilterBar.vue'
 import EmployeeModal from './components/EmployeeModal.vue'
+import StatsBar from './components/StatsBar.vue'
 
-const { employees, loading, error, loadEmployees, addEmployee, removeEmployee } = useEmployees()
+const {
+  employees,
+  loading,
+  error,
+  loadEmployees,
+  addEmployee,
+  removeEmployee,
+  totalCount,
+  averageSalary
+} = useEmployees()
 
 const searchQuery = ref('')
 const selectedDepartment = ref('')
