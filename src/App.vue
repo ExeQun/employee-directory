@@ -8,22 +8,52 @@
       <div v-if="loading" class="state-message">Загрузка...</div>
       <div v-else-if="error" class="state-message error">{{ error }}</div>
       <template v-else>
-        <EmployeeTable :employees="employees" @delete="handleDelete" />
+        <EmployeeTable
+          :employees="sortedEmployees"
+          @sort="handleSort"
+          @delete="handleDelete"
+        />
       </template>
     </main>
   </div>
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, ref, computed } from 'vue'
 import { useEmployees } from './composables/useEmployees.js'
 import EmployeeTable from './components/EmployeeTable.vue'
 
 const { employees, loading, error, loadEmployees, removeEmployee } = useEmployees()
 
+const sortState = ref({ key: 'id', order: 'asc' })
+
 onMounted(() => {
   loadEmployees()
 })
+
+const sortedEmployees = computed(() => {
+  const { key, order } = sortState.value
+  const arr = [...employees.value]
+  arr.sort((a, b) => {
+    let va = a[key]
+    let vb = b[key]
+    if (key === 'salary' || key === 'id') {
+      va = Number(va)
+      vb = Number(vb)
+    } else {
+      va = String(va).toLowerCase()
+      vb = String(vb).toLowerCase()
+    }
+    if (va < vb) return order === 'asc' ? -1 : 1
+    if (va > vb) return order === 'asc' ? 1 : -1
+    return 0
+  })
+  return arr
+})
+
+function handleSort({ key, order }) {
+  sortState.value = { key, order }
+}
 
 function handleDelete(emp) {
   if (confirm(`Удалить сотрудника «${emp.name}»?`)) {
