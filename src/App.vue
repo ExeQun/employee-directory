@@ -2,6 +2,7 @@
   <div class="app">
     <header class="app-header">
       <h1>Справочник сотрудников</h1>
+      <button class="btn-add" @click="showModal = true">+ Добавить</button>
     </header>
 
     <main class="app-main">
@@ -20,6 +21,13 @@
           @sort="handleSort"
           @delete="handleDelete"
         />
+
+        <EmployeeModal
+          :visible="showModal"
+          :departments="departments"
+          @close="showModal = false"
+          @add="handleAdd"
+        />
       </template>
     </main>
   </div>
@@ -30,37 +38,36 @@ import { onMounted, ref, computed } from 'vue'
 import { useEmployees } from './composables/useEmployees.js'
 import EmployeeTable from './components/EmployeeTable.vue'
 import FilterBar from './components/FilterBar.vue'
+import EmployeeModal from './components/EmployeeModal.vue'
 
-const { employees, loading, error, loadEmployees, removeEmployee } = useEmployees()
+const { employees, loading, error, loadEmployees, addEmployee, removeEmployee } = useEmployees()
 
 const searchQuery = ref('')
 const selectedDepartment = ref('')
 const sortState = ref({ key: 'id', order: 'asc' })
+const showModal = ref(false)
 
 onMounted(() => {
   loadEmployees()
 })
 
 const departments = computed(() => {
-  const set = new Set(employees.value.map(e => e.department))
+  const set = new Set(['IT', 'HR', 'Sales', ...employees.value.map(e => e.department)])
   return Array.from(set).sort()
 })
 
 const displayedEmployees = computed(() => {
   let arr = employees.value
 
-  // Фильтр по имени
   const q = searchQuery.value.trim().toLowerCase()
   if (q) {
     arr = arr.filter(e => e.name.toLowerCase().includes(q))
   }
 
-  // Фильтр по отделу
   if (selectedDepartment.value) {
     arr = arr.filter(e => e.department === selectedDepartment.value)
   }
 
-  // Сортировка
   const { key, order } = sortState.value
   const sorted = [...arr]
   sorted.sort((a, b) => {
@@ -89,6 +96,10 @@ function resetFilters() {
   selectedDepartment.value = ''
 }
 
+function handleAdd(emp) {
+  addEmployee(emp)
+}
+
 function handleDelete(emp) {
   if (confirm(`Удалить сотрудника «${emp.name}»?`)) {
     removeEmployee(emp.id)
@@ -103,10 +114,33 @@ function handleDelete(emp) {
   padding: 24px;
 }
 
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
 .app-header h1 {
-  margin: 0 0 24px;
+  margin: 0;
   font-size: 24px;
   color: #1a1a2e;
+}
+
+.btn-add {
+  padding: 10px 18px;
+  background: #4a90e2;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.btn-add:hover {
+  background: #3a7bc8;
 }
 
 .state-message {
