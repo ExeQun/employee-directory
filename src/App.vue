@@ -8,8 +8,15 @@
       <div v-if="loading" class="state-message">Загрузка...</div>
       <div v-else-if="error" class="state-message error">{{ error }}</div>
       <template v-else>
+        <FilterBar
+          v-model:search="searchQuery"
+          v-model:department="selectedDepartment"
+          :departments="departments"
+          @reset="resetFilters"
+        />
+
         <EmployeeTable
-          :employees="sortedEmployees"
+          :employees="displayedEmployees"
           @sort="handleSort"
           @delete="handleDelete"
         />
@@ -22,19 +29,41 @@
 import { onMounted, ref, computed } from 'vue'
 import { useEmployees } from './composables/useEmployees.js'
 import EmployeeTable from './components/EmployeeTable.vue'
+import FilterBar from './components/FilterBar.vue'
 
 const { employees, loading, error, loadEmployees, removeEmployee } = useEmployees()
 
+const searchQuery = ref('')
+const selectedDepartment = ref('')
 const sortState = ref({ key: 'id', order: 'asc' })
 
 onMounted(() => {
   loadEmployees()
 })
 
-const sortedEmployees = computed(() => {
+const departments = computed(() => {
+  const set = new Set(employees.value.map(e => e.department))
+  return Array.from(set).sort()
+})
+
+const displayedEmployees = computed(() => {
+  let arr = employees.value
+
+  // Фильтр по имени
+  const q = searchQuery.value.trim().toLowerCase()
+  if (q) {
+    arr = arr.filter(e => e.name.toLowerCase().includes(q))
+  }
+
+  // Фильтр по отделу
+  if (selectedDepartment.value) {
+    arr = arr.filter(e => e.department === selectedDepartment.value)
+  }
+
+  // Сортировка
   const { key, order } = sortState.value
-  const arr = [...employees.value]
-  arr.sort((a, b) => {
+  const sorted = [...arr]
+  sorted.sort((a, b) => {
     let va = a[key]
     let vb = b[key]
     if (key === 'salary' || key === 'id') {
@@ -48,11 +77,16 @@ const sortedEmployees = computed(() => {
     if (va > vb) return order === 'asc' ? 1 : -1
     return 0
   })
-  return arr
+  return sorted
 })
 
 function handleSort({ key, order }) {
   sortState.value = { key, order }
+}
+
+function resetFilters() {
+  searchQuery.value = ''
+  selectedDepartment.value = ''
 }
 
 function handleDelete(emp) {
